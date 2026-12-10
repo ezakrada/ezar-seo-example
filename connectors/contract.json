@@ -1,0 +1,160 @@
+{
+  "version": "2.0.0",
+  "transport": "HTTPS, server-to-server only",
+  "method": "POST",
+  "phpEndpoints": {
+    "status": "connector.php?action=status",
+    "inventory": "connector.php?action=inventory",
+    "publish": "connector.php?action=publish"
+  },
+  "nodeEndpoints": {
+    "status": "/v1/status",
+    "inventory": "/v1/inventory",
+    "publish": "/v1/publish"
+  },
+  "authentication": {
+    "algorithm": "HMAC-SHA256",
+    "message": "timestamp + LF + nonce + LF + exact raw JSON request body",
+    "headers": [
+      "X-SEO-Timestamp",
+      "X-SEO-Nonce",
+      "X-SEO-Signature"
+    ],
+    "signatureEncoding": "lowercase hexadecimal",
+    "timestamp": "Unix seconds; maximum absolute clock difference 300 seconds",
+    "nonce": "16–128 characters matching [A-Za-z0-9_-]; fresh for each HTTP attempt",
+    "secret": "unique per site, minimum 32 random bytes; never put in browser JavaScript"
+  },
+  "publish": {
+    "requiredHeader": "X-SEO-Idempotency-Key",
+    "idempotencyKey": "16–128 characters matching [A-Za-z0-9_-]; stable for every retry of one exact request body",
+    "requiredFields": [
+      "type",
+      "slug",
+      "title",
+      "html"
+    ],
+    "types": [
+      "blog",
+      "city",
+      "page"
+    ],
+    "statuses": [
+      "draft",
+      "published"
+    ],
+    "defaultStatus": "draft",
+    "slug": "lowercase ASCII letters and digits separated by single hyphens, at most 160 characters",
+    "optionalFields": [
+      "excerpt",
+      "meta.title",
+      "meta.description",
+      "meta.canonical",
+      "coverImage",
+      "publishedAt",
+      "idempotencyKey",
+      "noindex"
+    ],
+    "success": {
+      "ok": true,
+      "item": {
+        "id": "blog/example",
+        "type": "blog",
+        "slug": "example",
+        "title": "Example",
+        "status": "published",
+        "url": "https://customer.example/icerik/blog/example",
+        "publishedAt": "ISO-8601",
+        "updatedAt": "ISO-8601"
+      },
+      "duplicate": false,
+      "publicLive": false,
+      "requiresVerification": true
+    },
+    "firstResponseStatus": 201,
+    "duplicateResponseStatus": 200,
+    "onExistingSlug": "409 slug_exists, never overwrite",
+    "onSameKeyDifferentBody": "409 idempotency_conflict",
+    "noindex": "Optional boolean. Published proof pages render noindex,nofollow and are excluded from public hub/sitemap; drafts remain HTTP404."
+  },
+  "inventory": {
+    "request": {
+      "cursor": "optional opaque HMAC-bound continuation token",
+      "limit": "optional integer 1..200; default100"
+    },
+    "response": {
+      "ok": true,
+      "items": [],
+      "catalog": [],
+      "nextCursor": null,
+      "snapshotId": "sha256 of the exact inventory snapshot",
+      "complete": true,
+      "coverage": {
+        "managedPagesComplete": true,
+        "catalogComplete": false
+      },
+      "site": {
+        "url": "https://customer.example"
+      }
+    },
+    "snapshotChange": "409 inventory_snapshot_changed; discard partial staged snapshot and restart. Never retire rows based on an incomplete snapshot.",
+    "catalogExport": "Legacy catalog.json array remains supported with catalogComplete:false; object {items:[...],complete:true} asserts whole source export only when actually complete."
+  },
+  "limits": {
+    "requestBodyBytes": 1048576,
+    "htmlBytes": 800000
+  },
+  "errorShape": {
+    "ok": false,
+    "error": {
+      "code": "machine_code",
+      "message": "Human readable message"
+    }
+  },
+  "publicUrlBase": "Optional SEO_PUBLIC_URL_BASE environment variable; default SEO_SITE_URL + /icerik. Item URL appends /{type}/{slug}. Returned by status; URL existence must be verified separately. meta.canonical is always derived from this configured URL; a different requested canonical is ignored.",
+  "semantics": {
+    "publish": "Saves one idempotent managed record and serves sanitized complete HTML via the bundled public routes. Same-origin HTTPS/proxy configuration and actual content-specific public verification are required; a JSON receipt alone is not proof.",
+    "inventory": "Paginated managed records plus optional customer-owned catalog export. Unknown CMS schema is never guessed. The caller stages all pages before complete-snapshot reconciliation.",
+    "delete": "Not supported",
+    "update": "Not supported",
+    "scheduling": "Performed by the SEO control center, not by these adapters."
+  },
+  "contractVersion": "2.0",
+  "status": {
+    "responseFields": [
+      "ok",
+      "version",
+      "contractVersion",
+      "site.url",
+      "runtime",
+      "capabilities",
+      "publicUrlBase",
+      "publicRoutes",
+      "publicLive",
+      "requiresVerification",
+      "serverTime"
+    ],
+    "capabilities": {
+      "inventory": true,
+      "publish": true,
+      "htmlSanitization": true,
+      "nativeCmsWrites": false,
+      "managedPages": true,
+      "publicDetail": true,
+      "publicHub": true,
+      "sitemap": true,
+      "noindex": true,
+      "inventoryPagination": true
+    },
+    "note": "PHP reports managedPages/publicDetail false when DOM is unavailable. publicLive:false is retained until the control center verifies the actual customer HTTPS routes."
+  },
+  "publicGet": {
+    "hub": "PUBLIC_URL_BASE/",
+    "article": "PUBLIC_URL_BASE/{blog|city|page}/{slug}",
+    "sitemap": "PUBLIC_URL_BASE/sitemap.xml",
+    "draft": "HTTP404",
+    "phpRecommendedBase": "https://customer.example/seo-connector/icerik",
+    "nodeDefaultBase": "https://customer.example/icerik",
+    "requirements": "Same-origin HTTPS routing; PHP DOM or Node npm ci --omit=dev; link hub from existing customer navigation once."
+  }
+}

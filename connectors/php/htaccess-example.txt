@@ -1,0 +1,7 @@
+# Add INSIDE the existing site's rewrite configuration after reviewing its routes.
+# Do not replace an existing .htaccess file.
+# If your site uses /icerik already, choose another prefix in both config and rewrite.
+RewriteEngine On
+# Optional legacy /icerik URL mapping. Place BEFORE an existing CMS catch-all.
+# Simpler installation: use /seo-connector/icerik with its own bundled .htaccess.
+RewriteRule ^icerik(?:/.*)?$ /seo-connector/public.php [L,QSA]

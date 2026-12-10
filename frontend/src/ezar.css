@@ -1,0 +1,9 @@
+/* EZAR.TR örnek marka düzeni */
+:root { --primary: #7c3aed; --blue: #7c3aed; --accent: #7c3aed; }
+.ezar-logo { width: 128px; height: auto; object-fit: contain; background: white; border-radius: 8px; padding: 6px; }
+.ezar-demo-banner { position: fixed; bottom: 8px; left: 50%; transform: translateX(-50%); z-index: 200; max-width: calc(100vw - 24px); padding: 8px 14px; border: 1px solid #ddd6fe; border-radius: 99px; background: #f5f3ff; color: #5b21b6; font-size: 11px; text-align: center; box-shadow: 0 2px 12px #171a2e12; }
+
+.brand { align-items: center; gap: 8px; }
+.brand-wordmark { font-size: 14px; letter-spacing: normal; }
+.brand-wordmark span { font-size: 11px; }
+.sidebar .brand { max-width: 192px; }

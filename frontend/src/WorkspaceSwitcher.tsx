@@ -1,0 +1,16 @@
+import {useEffect,useId,useRef,useState} from 'react'
+import {Check,ChevronDown,Globe2,Layers3,Search} from 'lucide-react'
+import {domain} from './api'
+type Row=Record<string,any>
+export default function WorkspaceSwitcher({sites,value,onChange}:{sites:Row[];value:string;onChange:(value:string)=>void}) {
+  const [open,setOpen]=useState(false),[query,setQuery]=useState(''),listId=useId()
+  const root=useRef<HTMLDivElement>(null),trigger=useRef<HTMLButtonElement>(null),search=useRef<HTMLInputElement>(null)
+  const chosen=sites.find(site=>site.id===value),filtered=sites.filter(site=>`${site.name} ${site.url}`.toLocaleLowerCase('tr').includes(query.toLocaleLowerCase('tr')))
+  useEffect(()=>{if(!open)return;search.current?.focus();const outside=(event:PointerEvent)=>{if(!root.current?.contains(event.target as Node))setOpen(false)};document.addEventListener('pointerdown',outside);return()=>document.removeEventListener('pointerdown',outside)},[open])
+  useEffect(()=>{setOpen(false);setQuery('')},[value])
+  function choose(next:string){onChange(next);setOpen(false);setQuery('');trigger.current?.focus()}
+  return <div className="workspace-switcher" ref={root} onKeyDown={event=>{if(event.key==='Escape'){event.stopPropagation();setOpen(false);trigger.current?.focus()}if(open&&['ArrowDown','ArrowUp','Home','End'].includes(event.key)){const options=Array.from(root.current?.querySelectorAll<HTMLButtonElement>('[role=option]')||[]);if(options.length){event.preventDefault();const index=options.indexOf(document.activeElement as HTMLButtonElement),next=event.key==='Home'?0:event.key==='End'?options.length-1:index<0?0:(index+(event.key==='ArrowDown'?1:-1)+options.length)%options.length;options[next]?.focus()}}}}>
+    <button type="button" className="workspace-switcher-trigger" aria-label="Site filtresi" aria-expanded={open} aria-haspopup="listbox" aria-controls={open?listId:undefined} ref={trigger} onClick={()=>{setOpen(!open);setQuery('')}}><span>{chosen?<Globe2 size={16}/>:<Layers3 size={16}/>}</span><strong>{chosen?.name||chosen&&domain(chosen.url)||'Tüm çalışma alanları'}</strong><ChevronDown size={14}/></button>
+    {open&&<div className="workspace-switcher-menu"><label><Search size={16}/><input ref={search} value={query} onChange={event=>setQuery(event.target.value)} placeholder="Site adı veya alan adı ara" aria-label="Çalışma alanlarında ara"/></label><div id={listId} role="listbox" aria-label="Çalışma alanları"><button type="button" role="option" aria-selected={!value} onClick={()=>choose('')}><span className="switcher-site-icon"><Layers3 size={18}/></span><span><strong>Tüm çalışma alanları</strong><small>{sites.length} web sitesi</small></span>{!value&&<Check size={17}/>}</button>{filtered.map(site=><button type="button" key={site.id} role="option" aria-selected={value===site.id} onClick={()=>choose(site.id)}><span className="switcher-site-icon">{String(site.name||domain(site.url)||'S').slice(0,1).toLocaleUpperCase('tr')}</span><span><strong>{site.name||domain(site.url)}</strong><small>{domain(site.url)}</small></span>{value===site.id&&<Check size={17}/>}</button>)}{!filtered.length&&query&&<p>Bu aramayla eşleşen site yok. Alan adıyla tekrar ara.</p>}</div></div>}
+  </div>
+}

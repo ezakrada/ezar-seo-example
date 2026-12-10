@@ -1,0 +1,8 @@
+import {useRef} from 'react'
+import {Check} from 'lucide-react'
+import type {LucideIcon} from 'lucide-react'
+export type ChoiceOption={value:string;label:string;description:string;icon:LucideIcon}
+export default function ChoiceTiles({label,value,onChange,options,compact=false}:{label:string;value:string;onChange:(value:string)=>void;options:ChoiceOption[];compact?:boolean}) {
+  const root=useRef<HTMLDivElement>(null),hasChoice=options.some(option=>option.value===value)
+  return <div className={`choice-tiles ${compact?'choice-tiles-compact':''}`}><span className="choice-tiles-label">{label}</span><div ref={root} role="radiogroup" aria-label={label} onKeyDown={event=>{if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key))return;const buttons=Array.from(root.current?.querySelectorAll<HTMLButtonElement>('button')||[]);const index=buttons.indexOf(document.activeElement as HTMLButtonElement);if(index<0||buttons[index].disabled)return;event.preventDefault();const next=(index+(['ArrowLeft','ArrowUp'].includes(event.key)?-1:1)+options.length)%options.length;onChange(options[next].value);buttons[next]?.focus()}}>{options.map(({value:option,label:title,description,icon:Icon},index)=><button type="button" key={option} role="radio" aria-checked={value===option} tabIndex={value===option||!hasChoice&&index===0?0:-1} className={value===option?'is-selected':''} onClick={()=>onChange(option)}><span className="choice-tiles-symbol"><Icon size={22}/></span><span><strong>{title}</strong><small>{description}</small></span><span className="choice-tiles-mark">{value===option&&<Check size={13}/>}</span></button>)}</div></div>
+}
