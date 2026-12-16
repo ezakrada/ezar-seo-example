@@ -5,6 +5,6 @@ beautifulsoup4>=4.12,<5
 # beautifulsoup4 bağımlılığı; 4.0.0 altı bilinen güvenlik açığı içerir.
 soupsieve>=4.0.0
 bleach>=6.1,<7
-pytest>=8,<10
+pytest>=9.2.0,<10
 httpx>=0.28,<1
 tzdata>=2025.1
