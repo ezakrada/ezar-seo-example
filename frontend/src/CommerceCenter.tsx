@@ -1,7 +1,9 @@
-import {useEffect,useState} from 'react'
+import {lazy,Suspense,useEffect,useState} from 'react'
 import {AlertTriangle,CheckCircle2,ChevronDown,ExternalLink,Info,KeyRound,LoaderCircle,PackageSearch,RefreshCw,Search,ShieldCheck,ShoppingBag,Trash2} from 'lucide-react'
 import {api,date,post} from './api'
 import './commerce-center.css'
+
+const MarketplaceStudio=lazy(()=>import('./MarketplaceStudio'))
 
 type Row=Record<string,any>
 const platforms=[{id:'ticimax',name:'Ticimax',hint:'Web servis üye kodu ile UrunServis (SOAP) üzerinden okunur.'},{id:'ideasoft',name:'IdeaSoft',hint:'Admin API (OAuth 2.0) ile yalnızca okuma izni istenir.'}]
@@ -47,11 +49,11 @@ function Issue({issue}:{issue:Row}){
 
 export default function CommerceCenter({site}:{site:Row}){
   const [state,setState]=useState<Row|null>(null),[audit,setAudit]=useState<Row|null>(null),[error,setError]=useState(''),[syncing,setSyncing]=useState(false)
-  const [query,setQuery]=useState(''),[products,setProducts]=useState<Row[]|null>(null),[filter,setFilter]=useState('all')
+  const [query,setQuery]=useState(''),[products,setProducts]=useState<Row[]|null>(null),[filter,setFilter]=useState('all'),[studioProduct,setStudioProduct]=useState(''),[revision,setRevision]=useState(0)
   const base=`/sites/${encodeURIComponent(site.id)}/commerce`
   const load=async()=>{setError('');try{const [overview,report]=await Promise.all([api(base),api(base+'/audit')]);setState(overview);setAudit(report)}catch(err:any){setError(err.message)}}
   useEffect(()=>{void load()},[site.id])
-  const sync=async()=>{setSyncing(true);setError('');try{await post(base+'/sync');await load()}catch(err:any){setError(err.message)}finally{setSyncing(false)}}
+  const sync=async()=>{setSyncing(true);setError('');try{await post(base+'/sync');await load();setRevision(value=>value+1)}catch(err:any){setError(err.message)}finally{setSyncing(false)}}
   const search=async(event:React.FormEvent)=>{event.preventDefault();try{const result=await api(base+'/products?'+new URLSearchParams({q:query.trim(),limit:'50'}));setProducts(result.products||[])}catch(err:any){setError(err.message)}}
   if(!state&&!error)return <div className="cc-loading"><LoaderCircle className="spin" size={20}/>E-ticaret bilgileri yükleniyor</div>
   const summary=audit?.summary,issues:Row[]=(audit?.issues||[]).filter((issue:Row)=>filter==='all'||issue.severity===filter)
@@ -74,7 +76,8 @@ export default function CommerceCenter({site}:{site:Row}){
         <ul className="cc-limitations">{(audit.limitations||[]).map((item:string)=><li key={item}>{item}</li>)}</ul></section>
       <section className="cc-panel"><div className="cc-panel-heading"><Search size={18}/><div><h3>Ürün ara</h3><p>Son katalog görüntüsünde ada veya stok koduna göre arayın.</p></div></div>
         <form className="cc-search" onSubmit={search}><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Ürün adı veya stok kodu" aria-label="Ürün ara" maxLength={100}/><button className="cc-button secondary">Ara</button></form>
-        {products&&(products.length?<table className="cc-table"><thead><tr><th>Ürün</th><th>SEO başlığı</th><th>Meta</th><th>Açıklama</th><th>Görsel</th><th>Stok</th></tr></thead><tbody>{products.map(item=><tr key={item.id}><td>{safeUrl(item.url)?<a href={safeUrl(item.url)} target="_blank" rel="noopener noreferrer">{item.name}</a>:item.name}<small>{item.sku||item.id}</small></td><td>{item.seoTitle.length} kr.</td><td>{item.metaDescription.length} kr.</td><td>{item.description.length} kr.</td><td>{item.imageCount}</td><td>{item.stock??'—'}</td></tr>)}</tbody></table>:<p className="cc-muted">Eşleşen ürün yok.</p>)}</section>
+        {products&&(products.length?<table className="cc-table"><thead><tr><th>Ürün</th><th>SEO başlığı</th><th>Meta</th><th>Açıklama</th><th>Görsel</th><th>Stok</th><th/></tr></thead><tbody>{products.map(item=><tr key={item.id}><td>{safeUrl(item.url)?<a href={safeUrl(item.url)} target="_blank" rel="noopener noreferrer">{item.name}</a>:item.name}<small>{item.sku||item.id}</small></td><td>{item.seoTitle.length} kr.</td><td>{item.metaDescription.length} kr.</td><td>{item.description.length} kr.</td><td>{item.imageCount}</td><td>{item.stock??'—'}</td><td><button type="button" className="cc-button ghost" onClick={()=>{setStudioProduct(item.id);document.getElementById('marketplace-studio-'+site.id)?.scrollIntoView({behavior:'smooth'})}}>Pazaryeri</button></td></tr>)}</tbody></table>:<p className="cc-muted">Eşleşen ürün yok.</p>)}</section>
+      <div id={'marketplace-studio-'+site.id}><Suspense fallback={<div className="cc-loading"><LoaderCircle className="spin" size={18}/>Pazaryeri stüdyosu yükleniyor</div>}><MarketplaceStudio key={revision} site={site} productId={studioProduct}/></Suspense></div>
     </>}
   </div>
 }

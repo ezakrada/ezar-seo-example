@@ -48,6 +48,12 @@ Site sayfasındaki **E-ticaret** sekmesi mağaza kataloğunu yalnızca okuyarak 
 
 Kimlik bilgileri ve belirteçler `SEO_MASTER_KEY` ile şifrelenir, hiçbir API yanıtında geri döndürülmez. Bu bağlayıcılar herkese açık API belgelerine göre yazılmıştır; ilk gerçek mağazada alan eşlemesini birkaç ürünle doğrulayın.
 
+## Pazaryeri içerik stüdyosu
+
+E-ticaret sekmesindeki **Pazaryeri içerik stüdyosu**, eşitlenen bir ürün için Trendyol, Hepsiburada, n11 ve Amazon.com.tr kurallarına uygun başlık ve açıklama taslağı hazırlar, mevcut ürün bilgisini ve düzenlenen metni bu kurallara göre denetler. Denetim; başlık uzunluğu, kampanya ve fiyat ifadeleri (indirim, ücretsiz kargo, en ucuz vb.), emoji ve özel simgeler, ikiden fazla tekrar eden kelimeler, tamamı büyük harfli kelimeler, açıklamadaki iletişim bilgileri ve muadil/karşılaştırma ifadelerini kapsar. Taslaklar yapay zekâ kullanmadan, ürünün kendi bilgilerinden kurallı olarak üretilir ve hiçbir pazaryerine gönderilmez.
+
+Varsayılan başlık sınırları sektör kaynaklarından alınmıştır (Trendyol 20–100, Hepsiburada 30–150, n11 ~100, Amazon.com.tr 75). Pazaryerleri kuralları kategoriye göre ve sık değiştirdiği için her site **Pazaryeri sınırlarını düzenle** bölümünden satıcı panelinde gördüğü değerleri kaydedebilir.
+
 ## Yapı ve doğrulama
 
 - `frontend/`: React, TypeScript ve Vite arayüzü.

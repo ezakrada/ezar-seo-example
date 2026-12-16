@@ -61,6 +61,26 @@ def products(site_id: str, q: str = "", limit: int = 50):
     return {"products": _call(store.products, site_id, q[:100], limit)}
 
 
+@router.get("/marketplace/rules")
+def marketplace_rules(site_id: str):
+    return _call(store.marketplace_rules, site_id)
+
+
+@router.put("/marketplace/rules")
+def save_marketplace_rules(site_id: str, payload: dict = Body(...)):
+    return _call(store.save_marketplace_rules, site_id, payload)
+
+
+@router.post("/marketplace/preview")
+def marketplace_preview(site_id: str, payload: dict = Body(...)):
+    return _call(store.marketplace_preview, site_id, payload)
+
+
+@router.post("/marketplace/validate")
+def marketplace_validate(site_id: str, payload: dict = Body(...)):
+    return _call(store.marketplace_validate, site_id, payload)
+
+
 _PAGE = ("<!doctype html><html lang=\"tr\"><meta charset=\"utf-8\"><title>IdeaSoft bağlantısı</title>"
          "<body style=\"font-family:system-ui;padding:3rem;max-width:36rem\"><h1>{title}</h1><p>{body}</p>"
          "<p><a href=\"/#sites\">Panele dön</a></p></body></html>")
