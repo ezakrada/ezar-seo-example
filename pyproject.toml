@@ -1,0 +1,17 @@
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+filterwarnings = [
+    # Üçüncü taraf paketlerin kendi kullanımdan kaldırma uyarıları test çıktısını kirletmesin.
+    "ignore::DeprecationWarning:fastapi.*",
+    "ignore::DeprecationWarning:starlette.*",
+]
+
+[tool.ruff]
+target-version = "py311"
+extend-exclude = ["frontend", "connectors"]
+
+[tool.ruff.lint]
+# Sözdizimi hataları ve tanımsız adlar. Kod kalitesi düzeltmelerinden sonra
+# kural seti genişletilebilir.
+select = ["E9", "F63", "F7", "F82"]

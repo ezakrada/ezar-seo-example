@@ -46,7 +46,11 @@ Kaynakta WordPress, ikas, AI ve Google entegrasyonlarının genel uygulama kodu 
 cd frontend && npm run build
 cd ..
 python -m compileall -q backend
-pytest tests/test_example.py
+python -m pytest
+(cd connectors/node && npm ci && npm test)
+php connectors/php/self-test.php
 ```
+
+Aynı kontroller her PR'da GitHub Actions ile çalışır (`.github/workflows/ci.yml`): Python 3.11 ve 3.13 testleri, ruff, frontend derlemesi, Node ve PHP bağlayıcı testleri ile `pip-audit` ve `npm audit` güvenlik denetimleri. Dependabot bağımlılık güncellemelerini haftalık olarak önerir.
 
 Logo ve marka varlıkları EZAR.TR'ye aittir. Üçüncü taraf bağımlılıkların lisansları kendi koşullarıyla geçerlidir.
