@@ -1,0 +1,109 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: requirements.lock
+      - name: Bağımlılıkları kur
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.lock
+          pip install ruff
+      - name: Lint (ruff)
+        run: ruff check backend tests
+      - name: Derleme kontrolü
+        run: python -m compileall -q backend
+      - name: Testler
+        run: python -m pytest
+
+  frontend:
+    name: Frontend (tip kontrolü ve derleme)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build
+
+  node-connector:
+    name: Node bağlayıcısı
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: connectors/node
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: connectors/node/package-lock.json
+      - run: npm ci
+      - run: npm test
+
+  php-connector:
+    name: PHP bağlayıcısı
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          tools: none
+      - name: Sözdizimi kontrolü
+        run: find connectors/php -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: Kendi kendine test
+        run: php connectors/php/self-test.php
+
+  audit:
+    name: Bağımlılık güvenlik denetimi
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: pip-audit
+        run: |
+          pip install pip-audit
+          pip-audit -r requirements.lock --no-deps --disable-pip
+      - name: npm audit (frontend)
+        working-directory: frontend
+        run: npm audit --audit-level=moderate
+      - name: npm audit (Node bağlayıcısı)
+        working-directory: connectors/node
+        run: npm audit --audit-level=moderate
