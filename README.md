@@ -35,6 +35,10 @@ python -m backend.demo_server
 
 Kaynakta WordPress, ikas, AI ve Google entegrasyonlarının genel uygulama kodu mimari örnek olarak bulunur. Gerçek sağlayıcı hesapları veya müşteriye özel bağlayıcılar bu depoya dahil değildir. Demo kipini kapatmak üretim kurulumunu hazır hale getirmez: bağımsız kimlik bilgileri, HTTPS, güçlü yönetici parolası, dış şifreleme anahtarı ve entegrasyon testleri gerekir.
 
+## Ters vekil arkasında çalıştırma
+
+Panel nginx, Caddy veya bir yük dengeleyici arkasındaysa `SEO_TRUSTED_PROXIES` değişkenine vekillerin IP veya CIDR adreslerini virgülle yazın (ör. `127.0.0.1,10.0.0.0/8`). Giriş denemesi sınırı ve herkese açık ölçüm toplayıcısının istemci başına sınırı bu durumda `X-Forwarded-For` zincirindeki gerçek istemci adresini kullanır. Değişken boşsa başlık yok sayılır, böylece istemciler adreslerini taklit edemez.
+
 ## Yapı ve doğrulama
 
 - `frontend/`: React, TypeScript ve Vite arayüzü.

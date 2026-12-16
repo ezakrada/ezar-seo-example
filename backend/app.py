@@ -15,10 +15,11 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import Body, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, Field
 
-from . import engine, providers, workspace, setup, optimization_jobs, technical_router, visibility_router, google_integration, search_console, sem_router, service_areas, autonomy, autonomy_router, project_data_router, performance_router, strategy_router, ai_discovery, ai_discovery_router
+from . import engine, providers, workspace, setup, optimization_jobs, technical_router, visibility_router, google_integration, search_console, sem_router, service_areas, autonomy_router, project_data_router, performance_router, strategy_router, ai_discovery, ai_discovery_router
 from .db import activity, db, dump, init_db, now, site_record
+from .client_ip import client_address, trusted_networks
 from .network import NetworkError, json_request, validate_url
 from .security import cipher, decrypt, encrypt, password_hash, token_hash, verify_password
 
@@ -34,6 +35,7 @@ logging.basicConfig(level=logging.INFO,format="%(asctime)s %(levelname)s %(name)
 @asynccontextmanager
 async def lifespan(app):
     init_db()
+    trusted_networks()  # Hatalı SEO_TRUSTED_PROXIES değerini açılışta yakala.
     optimization_jobs.init_schema()
     if EXAMPLE:
         os.environ.setdefault("SEO_COOKIE_SECURE", "0")
@@ -151,7 +153,7 @@ class Login(BaseModel):
 
 @app.post("/api/auth/login")
 def login(payload:Login,request:Request):
-    address = request.client.host if request.client else "unknown"
+    address = client_address(request)
     stamp = time.time()
     with db() as con:
         con.execute("DELETE FROM login_attempts WHERE attempted<?",(stamp-900,))

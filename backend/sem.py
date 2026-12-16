@@ -11,7 +11,6 @@ from bs4 import BeautifulSoup
 
 from . import evidence, google_integration as google
 from .db import db, dump, now
-from .network import NetworkError
 
 EDITABLE = {"landingUrl","name","dailyBudgetMicros","cpcBidMicros","keywords","headlines","descriptions","euPoliticalAdvertising"}
 POLITICAL = {"DOES_NOT_CONTAIN_EU_POLITICAL_ADVERTISING","CONTAINS_EU_POLITICAL_ADVERTISING"}
@@ -297,7 +296,7 @@ def create_paused(site_id,campaign_id):
 
 
 def prepare_for_site(site_id,request_id=None):
-    site = google.site(site_id)
+    google.site(site_id)  # Site yoksa veya erişilemiyorsa burada hata verir.
     source = _source(site_id)
     with db() as con:
         rows = con.execute("SELECT * FROM sem_campaigns WHERE site_id=? AND state IN ('draft','validating','validated','validation_failed','creating','uncertain','created_unverified','paused') ORDER BY created_at DESC",(site_id,)).fetchall()

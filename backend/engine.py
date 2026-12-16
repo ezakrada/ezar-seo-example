@@ -10,7 +10,6 @@ import threading
 import time
 import unicodedata
 import uuid
-import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
 from difflib import SequenceMatcher
 from html import escape

@@ -12,7 +12,7 @@ import re
 import secrets
 import time
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime
 from email.utils import parsedate_to_datetime
 from urllib.parse import parse_qsl, quote, unquote, urlencode, urlsplit, urlunsplit
 import xml.etree.ElementTree as ET
@@ -128,7 +128,7 @@ def _current(con,site,config):
 
 
 def configure(site_id,payload):
-    config=ensure_config(site_id)
+    ensure_config(site_id)
     if not isinstance(payload,dict) or set(payload)-{'enabled','indexNowEnabled'} or any(not isinstance(value,bool) for value in payload.values()):
         raise ValueError('Keşif ayarları yalnız enabled ve indexNowEnabled mantıksal alanlarını kabul eder.')
     with db() as con:
