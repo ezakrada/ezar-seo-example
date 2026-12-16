@@ -1,0 +1,12 @@
+.client-report{--cc-blue:var(--blue,#2556d8);--cc-ink:var(--ink,#12264a);--cc-muted:var(--muted,#526781);--cc-line:var(--line,#dce6f3);color:var(--cc-ink);display:flex;flex-direction:column;gap:20px;min-width:0}
+.cr-heading{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.cr-heading>div:nth-child(2){flex:1;min-width:240px}.cr-heading h2{font-size:24px;letter-spacing:-.6px}.cr-heading p{font-size:13px;color:var(--cc-muted);margin-top:6px}
+.cr-symbol{display:grid;place-items:center;width:52px;height:52px;border-radius:14px;background:#e6efff;color:var(--cc-blue);flex-shrink:0}
+.cr-month{display:flex;align-items:center;gap:8px;border:1px solid var(--cc-line);border-radius:10px;padding:0 10px;color:var(--cc-muted)}.cr-month input{border:0;padding:9px 0;font:inherit;color:var(--cc-ink);background:transparent}
+.client-report a.cc-button{text-decoration:none}
+.cr-preview{border:1px solid var(--cc-line);border-radius:16px;overflow:hidden;background:#fff}.cr-preview-head{background:var(--brand);color:#fff;padding:18px 22px;display:flex;justify-content:space-between;align-items:center;gap:16px}
+.cr-preview-head small{display:block;opacity:.85;font-size:12px}.cr-preview-head strong{font-size:20px}.cr-preview-head span{font-weight:750}
+.cr-highlights{margin:16px 22px 0;padding-left:18px;font-size:14px}.cr-preview .cc-muted,.cr-preview .cc-note{margin:16px 22px}
+.cr-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;padding:16px 22px 20px}.cr-kpis div{border:1px solid var(--cc-line);border-radius:12px;padding:10px 12px}.cr-kpis span{display:block;font-size:11px;color:var(--cc-muted)}.cr-kpis b{font-size:22px}
+.cr-forms{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;align-items:start}.cr-brand-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.client-report textarea{border:1px solid var(--cc-line);border-radius:10px;padding:10px 12px;font:inherit;font-weight:500;resize:vertical}.client-report input[type=color]{padding:2px;height:40px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}

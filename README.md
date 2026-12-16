@@ -54,6 +54,10 @@ E-ticaret sekmesindeki **Pazaryeri içerik stüdyosu**, eşitlenen bir ürün i�
 
 Varsayılan başlık sınırları sektör kaynaklarından alınmıştır (Trendyol 20–100, Hepsiburada 30–150, n11 ~100, Amazon.com.tr 75). Pazaryerleri kuralları kategoriye göre ve sık değiştirdiği için her site **Pazaryeri sınırlarını düzenle** bölümünden satıcı panelinde gördüğü değerleri kaydedebilir.
 
+## Beyaz etiketli aylık müşteri raporu
+
+Site sayfasındaki **Müşteri raporu** sekmesi, seçilen ay için ajansınızın markasıyla (ad, logo, ana renk, iletişim, alt bilgi) yazdırılabilir bir HTML rapor hazırlar; tarayıcının Yazdır komutuyla PDF olarak kaydedilebilir. Rapor yalnızca panelde bulunan verileri kullanır: o ay yayımlanan, hazırlanan ve onaylanan içerikler, yeni/güncellenen/yayından kalkan sayfa ve ürünler, tamamlanan otomasyonlar, Search Console'un eşitlenen son görüntüsünden tıklama, gösterim, tıklama oranı, ortalama konum ve önceki aya göre değişim, en çok tıklanan arama ve sayfalar, son katalog denetimi puanı ve öne çıkan çalışmalar. Ay sınırları sitenin saat dilimine göre hesaplanır. Ajans markası tüm müşterilerde ortaktır; müşteri adı ve aya özel not her site için ayrıca kaydedilir. Rapor betik içermez ve panelin güvenlik başlıklarıyla (CSP, noindex, önbelleksiz) sunulur.
+
 ## Yapı ve doğrulama
 
 - `frontend/`: React, TypeScript ve Vite arayüzü.
