@@ -1,4 +1,4 @@
-fastapi>=0.115,<1
+fastapi>=0.168.0,<1
 uvicorn[standard]>=0.30,<1
 cryptography>=50,<52
 beautifulsoup4>=4.12,<5
