@@ -264,10 +264,10 @@ def retain_verified_ai(profile,previous,pages):
     listed = {"products","services","audience","locations"}
     scalar = {"name","summary","industry","language","brandVoice"}
     retained = 0
-    for evidence in previous.get("evidence",[]):
-        if not isinstance(evidence,dict):
+    for item in previous.get("evidence",[]):
+        if not isinstance(item,dict):
             continue
-        field,value = evidence.get("field"),evidence.get("value")
+        field,value = item.get("field"),item.get("value")
         if field not in listed | scalar or not isinstance(value,str):
             continue
         # Fresh explicit scalar extraction takes precedence over historical AI.
@@ -280,7 +280,7 @@ def retain_verified_ai(profile,previous,pages):
             old_values = [old.get("text") if isinstance(old,dict) else old]
         if norm(value) not in {norm(v) for v in old_values}:
             continue
-        fact = {"text":value,"evidenceUrl":evidence.get("url"),"excerpt":evidence.get("excerpt")}
+        fact = {"text":value,"evidenceUrl":item.get("url"),"excerpt":item.get("excerpt")}
         payload = {"summary":None,"products":[],"services":[],field:[fact] if field in listed else fact}
         try:
             validate_ai_payload(payload,pages)

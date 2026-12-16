@@ -116,7 +116,6 @@ def summary(site_id):
         latest_completed = con.execute("SELECT * FROM runs WHERE site_id=? AND kind='optimization' AND status='completed' ORDER BY finished_at DESC LIMIT 1",(site_id,)).fetchone()
         last_run = con.execute("SELECT * FROM runs WHERE site_id=? AND kind='optimization' ORDER BY created_at DESC LIMIT 1",(site_id,)).fetchone()
         content_rows = con.execute("SELECT * FROM contents WHERE site_id=? ORDER BY COALESCE(published_at,created_at) DESC",(site_id,)).fetchall()
-        schedule = con.execute("SELECT last_date FROM schedules WHERE site_id=?",(site_id,)).fetchone()
         changes = _event_summary(con,site_id,(stamp-timedelta(days=7)).isoformat())
         changes["days"] = 7
         pending_since = latest_completed["finished_at"] if latest_completed else None

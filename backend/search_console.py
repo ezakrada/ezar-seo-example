@@ -1,5 +1,4 @@
 """Actual Search Console reads; measurements never derive from local SEO plans."""
-import hashlib
 import json
 import math
 import re

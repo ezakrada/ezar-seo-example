@@ -7,7 +7,6 @@ positions are impression-weighted reported averages, never AI/SERP guesses.
 import hashlib
 import hmac
 import json
-import math
 import os
 import re
 import secrets
@@ -20,11 +19,13 @@ from zoneinfo import ZoneInfo
 
 from .db import db, dump, now
 from .security import decrypt, encrypt
-from .performance_client import TRACKER_JS
+from .performance_client import TRACKER_JS  # noqa: F401  (performance_router için dışa aktarılır)
 
 DEFAULT_CONFIG = {"enabled":True,"retentionDays":90,"rankPeriodDays":7}
 MAX_SESSION_SECONDS = 1800
 MAX_EVENTS_PER_MINUTE = 1200
+# Tek bir istemcinin sitenin dakikalık ölçüm kotasını tüketmesini önler.
+MAX_EVENTS_PER_CLIENT_PER_MINUTE = 120
 MAX_SESSIONS_PER_DAY = 20000
 MAX_HISTORY_ROWS = 2000
 MAX_CLICKS_PER_SESSION = 40
@@ -61,6 +62,7 @@ def init_schema():
         CREATE TABLE IF NOT EXISTS performance_daily(site_id TEXT NOT NULL REFERENCES sites(id) ON DELETE CASCADE,url TEXT NOT NULL,day TEXT NOT NULL,views INTEGER NOT NULL DEFAULT 0,engaged_reads INTEGER NOT NULL DEFAULT 0,active_seconds INTEGER NOT NULL DEFAULT 0,first_at TEXT NOT NULL,last_at TEXT NOT NULL,PRIMARY KEY(site_id,url,day));
         CREATE TABLE IF NOT EXISTS performance_installations(site_id TEXT NOT NULL REFERENCES sites(id) ON DELETE CASCADE,url TEXT NOT NULL,first_event_at TEXT NOT NULL,last_event_at TEXT NOT NULL,PRIMARY KEY(site_id,url));
         CREATE TABLE IF NOT EXISTS performance_limits(site_id TEXT NOT NULL REFERENCES sites(id) ON DELETE CASCADE,bucket INTEGER NOT NULL,event_count INTEGER NOT NULL,PRIMARY KEY(site_id,bucket));
+        CREATE TABLE IF NOT EXISTS performance_client_limits(site_id TEXT NOT NULL REFERENCES sites(id) ON DELETE CASCADE,client_hash TEXT NOT NULL,bucket INTEGER NOT NULL,event_count INTEGER NOT NULL,PRIMARY KEY(site_id,client_hash,bucket));
         CREATE TABLE IF NOT EXISTS performance_queries(id TEXT PRIMARY KEY,site_id TEXT NOT NULL REFERENCES sites(id) ON DELETE CASCADE,query TEXT NOT NULL,country TEXT NOT NULL,device TEXT NOT NULL,created_at TEXT NOT NULL,UNIQUE(site_id,query,country,device));
         CREATE TABLE IF NOT EXISTS performance_sc_history(id TEXT PRIMARY KEY,site_id TEXT NOT NULL REFERENCES sites(id) ON DELETE CASCADE,binding TEXT NOT NULL,period_key TEXT NOT NULL,data TEXT NOT NULL,synced_at TEXT NOT NULL,UNIQUE(site_id,binding,period_key));
         CREATE INDEX IF NOT EXISTS performance_sc_site ON performance_sc_history(site_id,synced_at DESC);
@@ -222,6 +224,7 @@ def _prune(con,site_id,retention):
     current=datetime.now(timezone.utc)
     con.execute("DELETE FROM performance_sessions WHERE site_id=? AND last_event_at<?",(site_id,(current-timedelta(days=2)).isoformat()))
     con.execute("DELETE FROM performance_limits WHERE site_id=? AND bucket<?",(site_id,int(time.time()//60)-120))
+    con.execute("DELETE FROM performance_client_limits WHERE site_id=? AND bucket<?",(site_id,int(time.time()//60)-5))
     con.execute("DELETE FROM performance_daily WHERE site_id=? AND day<?",(site_id,(current.date()-timedelta(days=retention)).isoformat()))
     for table in ("performance_click_daily","performance_link_daily"):
         con.execute("DELETE FROM "+table+" WHERE site_id=? AND day<?",(site_id,(current.date()-timedelta(days=retention)).isoformat()))
@@ -290,8 +293,12 @@ def _click(con,site,article,url,digest,period,previous,payload,stamp):
     return {"accepted":True,"state":"recorded","duplicate":False}
 
 
-def collect(site_id,payload,*,origin,user_agent,referer=None):
-    """Limited public browser signal. Headers are checked, never persisted."""
+def collect(site_id,payload,*,origin,user_agent,referer=None,client=None):
+    """Limited public browser signal. Headers are checked, never persisted.
+
+    ``client`` (istemci IP adresi) yalnızca dakikalık sınır için site anahtarıyla
+    HMAC özetlenir; ham adres saklanmaz.
+    """
     if not isinstance(payload,dict) or set(payload)-{"url","contentId","token","sessionId","event","activeSeconds","scrollPercent","trackerVersion","eventId","targetUrl"}:raise ValueError("Okuma bildirimi geçersiz.")
     public_url=_url(payload.get("url"))
     session=payload.get("sessionId")
@@ -324,6 +331,11 @@ def collect(site_id,payload,*,origin,user_agent,referer=None):
             except (ValueError,TypeError):raise ValueError("Ölçüm yönlendiren adresi doğrulanamadı.") from None
         if not user_agent or len(user_agent)>2000 or BOT.search(user_agent):return {"accepted":False,"state":"bot_filtered"}
         stamp=now();clock=time.time();bucket=int(clock//60);period=int(clock//MAX_SESSION_SECONDS)
+        if client:
+            client_hash=hmac.new(key.encode(),("client\n"+str(client)).encode(),hashlib.sha256).hexdigest()[:32]
+            used=con.execute("SELECT event_count FROM performance_client_limits WHERE site_id=? AND client_hash=? AND bucket=?",(site_id,client_hash,bucket)).fetchone()
+            if used and used["event_count"]>=MAX_EVENTS_PER_CLIENT_PER_MINUTE:return {"accepted":False,"state":"rate_limited"}
+            con.execute("INSERT INTO performance_client_limits VALUES(?,?,?,1) ON CONFLICT(site_id,client_hash,bucket) DO UPDATE SET event_count=event_count+1",(site_id,client_hash,bucket))
         count=con.execute("SELECT event_count FROM performance_limits WHERE site_id=? AND bucket=?",(site_id,bucket)).fetchone()
         if count and count["event_count"]>=MAX_EVENTS_PER_MINUTE:return {"accepted":False,"state":"rate_limited"}
         con.execute("INSERT INTO performance_limits VALUES(?,?,1) ON CONFLICT(site_id,bucket) DO UPDATE SET event_count=event_count+1",(site_id,bucket))

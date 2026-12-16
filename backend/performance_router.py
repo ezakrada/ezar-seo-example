@@ -5,6 +5,7 @@ from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse, Response
 
 from . import performance
+from .client_ip import client_address
 from .workspace import identity
 
 def authenticated(request:Request):
@@ -72,7 +73,7 @@ async def event(site_id:str,request:Request):
     try:payload=json.loads(raw)
     except (ValueError,UnicodeError):raise HTTPException(400,"Ölçüm bildirimi JSON olmalıdır.") from None
     try:
-        result=performance.collect(site_id,payload,origin=request.headers.get("origin"),user_agent=request.headers.get("user-agent",""),referer=request.headers.get("referer"))
+        result=performance.collect(site_id,payload,origin=request.headers.get("origin"),user_agent=request.headers.get("user-agent",""),referer=request.headers.get("referer"),client=client_address(request))
     except ValueError as exc:raise HTTPException(400,str(exc)) from None
     origin=request.headers.get("origin","")
     return JSONResponse(result,status_code=202,headers={"Access-Control-Allow-Origin":origin,"Vary":"Origin","Cache-Control":"no-store"})
