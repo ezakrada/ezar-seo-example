@@ -39,6 +39,15 @@ Kaynakta WordPress, ikas, AI ve Google entegrasyonlarının genel uygulama kodu 
 
 Panel nginx, Caddy veya bir yük dengeleyici arkasındaysa `SEO_TRUSTED_PROXIES` değişkenine vekillerin IP veya CIDR adreslerini virgülle yazın (ör. `127.0.0.1,10.0.0.0/8`). Giriş denemesi sınırı ve herkese açık ölçüm toplayıcısının istemci başına sınırı bu durumda `X-Forwarded-For` zincirindeki gerçek istemci adresini kullanır. Değişken boşsa başlık yok sayılır, böylece istemciler adreslerini taklit edemez.
 
+## E-ticaret katalog denetimi (Ticimax ve IdeaSoft)
+
+Site sayfasındaki **E-ticaret** sekmesi mağaza kataloğunu yalnızca okuyarak ürün ve kategori sayfalarındaki SEO eksiklerini önceliklendirir: eksik, kısa veya uzun SEO başlığı ve meta açıklama, ince veya kopya ürün açıklaması, görselsiz ürün, tamamı büyük harf ürün adı, Türkçe karakterli veya hatalı URL, başlıkta olmayan marka, stokta olmayan aktif ürün, eksik kategori metni ve aynı adlı kategoriler. Örnek kipte eşitleme kurgusal bir katalogla çalışır ve dış servise bağlanmaz.
+
+- **Ticimax:** Yönetim panelinden web servis yetki (üye) kodunu alın, E-ticaret sekmesinde Ticimax'i seçip mağaza adresini ve kodu kaydedin. Katalog `UrunServis.svc` üzerinden `SelectUrun` ve `SelectKategori` ile okunur. Mağazanızın WSDL'i farklı ad alanları kullanıyorsa `TICIMAX_SERVICE_NAMESPACE` ve `TICIMAX_DATA_NAMESPACE` ile değiştirin.
+- **IdeaSoft:** Mağaza panelinde bir API tanımı oluşturun, geri dönüş adresine `{SEO_ORIGIN}/public/commerce/ideasoft/callback` yazın ve yalnızca ürün/kategori okuma izni verin. İstemci kimliği ve sırrını kaydedip **IdeaSoft ile yetkilendir** düğmesine basın. Yenileme belirteci her kullanımda değişir ve şifreli saklanır. Ürün adresleri `/urun/{slug}` kalıbıyla oluşturulur; temanız farklıysa kalıbı sekmeden değiştirin.
+
+Kimlik bilgileri ve belirteçler `SEO_MASTER_KEY` ile şifrelenir, hiçbir API yanıtında geri döndürülmez. Bu bağlayıcılar herkese açık API belgelerine göre yazılmıştır; ilk gerçek mağazada alan eşlemesini birkaç ürünle doğrulayın.
+
 ## Yapı ve doğrulama
 
 - `frontend/`: React, TypeScript ve Vite arayüzü.

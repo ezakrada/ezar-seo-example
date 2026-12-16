@@ -17,7 +17,8 @@ from fastapi import Body, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
-from . import engine, providers, workspace, setup, optimization_jobs, technical_router, visibility_router, google_integration, search_console, sem_router, service_areas, autonomy_router, project_data_router, performance_router, strategy_router, ai_discovery, ai_discovery_router
+from . import engine, providers, workspace, setup, optimization_jobs, technical_router, visibility_router, google_integration, search_console, sem_router, service_areas, autonomy_router, project_data_router, performance_router, strategy_router, ai_discovery, ai_discovery_router, commerce_router
+from .commerce import store as commerce_store
 from .db import activity, db, dump, init_db, now, site_record
 from .client_ip import client_address, trusted_networks
 from .network import NetworkError, json_request, validate_url
@@ -37,6 +38,7 @@ async def lifespan(app):
     init_db()
     trusted_networks()  # Hatalı SEO_TRUSTED_PROXIES değerini açılışta yakala.
     optimization_jobs.init_schema()
+    commerce_store.init_schema()
     if EXAMPLE:
         os.environ.setdefault("SEO_COOKIE_SECURE", "0")
     cipher()
@@ -72,6 +74,8 @@ app.include_router(performance_router.router)
 app.include_router(performance_router.public_router)
 app.include_router(strategy_router.router)
 app.include_router(ai_discovery_router.router)
+app.include_router(commerce_router.router)
+app.include_router(commerce_router.public_router)
 
 
 @app.middleware("http")
@@ -82,7 +86,9 @@ async def security_middleware(request: Request, call_next):
         local_record = request.method in ("PUT", "PATCH", "DELETE") and bool(re.fullmatch(r"/api/(sites|contents)/[^/]+", path))
         local_settings = request.method == "PUT" and path == "/api/settings"
         local_editorial = request.method == "POST" and bool(re.fullmatch(r"/api/contents/[^/]+/(approve|schedule)", path))
-        if not (local_collection or local_record or local_settings or local_editorial):
+        # Örnek kipte e-ticaret eşitlemesi yalnızca kurgusal kataloğu okur; dış servise gitmez.
+        local_commerce = bool(re.fullmatch(r"/api/sites/[^/]+/commerce/(connection|sync)", path)) and request.method in ("PUT", "DELETE", "POST")
+        if not (local_collection or local_record or local_settings or local_editorial or local_commerce):
             return JSONResponse({"detail": "Bu örnekte dış bağlantı, araştırma ve yayın işlemleri kapalıdır. Yerel taslakları düzenleyebilirsiniz."}, status_code=409)
     protected = path.startswith("/api/") or path.startswith("/downloads/")
     public = path in ("/api/auth/login","/api/health")
