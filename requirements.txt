@@ -1,5 +1,5 @@
 fastapi>=0.115,<1
-uvicorn[standard]>=0.30,<1
+uvicorn[standard]>=0.56.0,<1
 cryptography>=50,<52
 beautifulsoup4>=4.12,<5
 # beautifulsoup4 bağımlılığı; 4.0.0 altı bilinen güvenlik açığı içerir.
