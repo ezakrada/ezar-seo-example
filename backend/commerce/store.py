@@ -15,7 +15,7 @@ from urllib.parse import urlsplit
 from ..db import db, dump, now
 from ..network import NetworkError, validate_url
 from ..security import decrypt, encrypt
-from . import catalog, demo_catalog, ideasoft, ticimax
+from . import catalog, demo_catalog, ideasoft, marketplace, ticimax
 
 PLATFORMS = ("ticimax", "ideasoft")
 STATE_TTL = 600
@@ -39,6 +39,7 @@ def init_schema():
         con.executescript("""
         CREATE TABLE IF NOT EXISTS commerce_connections(site_id TEXT PRIMARY KEY REFERENCES sites(id) ON DELETE CASCADE,platform TEXT NOT NULL,data TEXT NOT NULL,secrets TEXT NOT NULL DEFAULT '{}',created_at TEXT NOT NULL,updated_at TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS commerce_snapshots(site_id TEXT PRIMARY KEY REFERENCES sites(id) ON DELETE CASCADE,platform TEXT NOT NULL,source TEXT NOT NULL,data TEXT NOT NULL,truncated INTEGER NOT NULL DEFAULT 0,synced_at TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS marketplace_rules(site_id TEXT PRIMARY KEY REFERENCES sites(id) ON DELETE CASCADE,data TEXT NOT NULL,updated_at TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS commerce_oauth_states(state_hash TEXT PRIMARY KEY,site_id TEXT NOT NULL REFERENCES sites(id) ON DELETE CASCADE,expires REAL NOT NULL);
         """)
 
@@ -295,3 +296,55 @@ def product(site_id, product_id):
         if item["id"] == product_id:
             return item
     raise NotFound("Ürün son katalog görüntüsünde bulunamadı; kataloğu yeniden eşitleyin.")
+
+
+def _overrides(con, site_id):
+    row = con.execute("SELECT data FROM marketplace_rules WHERE site_id=?", (site_id,)).fetchone()
+    return json.loads(row["data"]) if row else {}
+
+
+def marketplace_rules(site_id):
+    init_schema()
+    with db() as con:
+        _site(con, site_id)
+        return {"profiles": marketplace.profiles(_overrides(con, site_id))}
+
+
+def save_marketplace_rules(site_id, payload):
+    """Sitenin satıcı panelinde gördüğü sınırları kaydeder. Boş nesne varsayılanlara döndürür."""
+    init_schema()
+    cleaned = marketplace.clean_overrides(payload)
+    with db() as con:
+        _site(con, site_id)
+        if cleaned:
+            con.execute("INSERT INTO marketplace_rules VALUES(?,?,?) ON CONFLICT(site_id) DO UPDATE SET data=excluded.data,updated_at=excluded.updated_at",
+                        (site_id, dump(cleaned), now()))
+        else:
+            con.execute("DELETE FROM marketplace_rules WHERE site_id=?", (site_id,))
+    return marketplace_rules(site_id)
+
+
+def _limits(site_id):
+    init_schema()
+    with db() as con:
+        _site(con, site_id)
+        return marketplace.profiles(_overrides(con, site_id))
+
+
+def marketplace_preview(site_id, payload):
+    if not isinstance(payload, dict) or not isinstance(payload.get("productId"), str):
+        raise CommerceError("productId gereklidir.")
+    markets = payload.get("marketplaces")
+    if markets is not None and (not isinstance(markets, list) or not all(isinstance(item, str) for item in markets) or len(markets) > len(marketplace.PROFILES)):
+        raise CommerceError("marketplaces bir pazaryeri listesi olmalıdır.")
+    limits = _limits(site_id)
+    return marketplace.preview(product(site_id, payload["productId"]), markets or None, limits)
+
+
+def marketplace_validate(site_id, payload):
+    if not isinstance(payload, dict):
+        raise CommerceError("Doğrulanacak içerik gönderilmelidir.")
+    fields = {key: payload.get(key, "") for key in ("marketplace", "title", "description", "brand")}
+    if not all(isinstance(value, str) for value in fields.values()) or len(fields["title"]) > 1000 or len(fields["description"]) > 30000:
+        raise CommerceError("Başlık ve açıklama metin olmalı; başlık 1000, açıklama 30000 karakteri geçemez.")
+    return marketplace.validate(fields["marketplace"], fields["title"], fields["description"], fields["brand"], _limits(site_id))

@@ -86,8 +86,8 @@ async def security_middleware(request: Request, call_next):
         local_record = request.method in ("PUT", "PATCH", "DELETE") and bool(re.fullmatch(r"/api/(sites|contents)/[^/]+", path))
         local_settings = request.method == "PUT" and path == "/api/settings"
         local_editorial = request.method == "POST" and bool(re.fullmatch(r"/api/contents/[^/]+/(approve|schedule)", path))
-        # Örnek kipte e-ticaret eşitlemesi yalnızca kurgusal kataloğu okur; dış servise gitmez.
-        local_commerce = bool(re.fullmatch(r"/api/sites/[^/]+/commerce/(connection|sync)", path)) and request.method in ("PUT", "DELETE", "POST")
+        # Örnek kipte e-ticaret eşitlemesi kurgusal kataloğu okur; pazaryeri önizlemesi yereldir. Dış servise gidilmez.
+        local_commerce = bool(re.fullmatch(r"/api/sites/[^/]+/commerce/(connection|sync|marketplace/(rules|preview|validate))", path)) and request.method in ("PUT", "DELETE", "POST")
         if not (local_collection or local_record or local_settings or local_editorial or local_commerce):
             return JSONResponse({"detail": "Bu örnekte dış bağlantı, araştırma ve yayın işlemleri kapalıdır. Yerel taslakları düzenleyebilirsiniz."}, status_code=409)
     protected = path.startswith("/api/") or path.startswith("/downloads/")
